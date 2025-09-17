@@ -1,0 +1,45 @@
+services:
+  postgres:
+    image: postgres:17.6
+    container_name: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-n8n}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-n8npass}
+      POSTGRES_DB: ${POSTGRES_DB:-n8ndb}
+      TZ: Asia/Bangkok
+    command:
+      - postgres
+      - -c
+      - max_connections=1024
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - wal_level=replica
+      - -c
+      - max_wal_size=1GB
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.max=10000
+      - -c
+      - pg_stat_statements.track=all
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - ec2_host
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # If you need host access to Postgres, uncomment the next line:
+    ports: ["5432:5432"]
+
+volumes:
+  pgdata:
+
+networks:
+  ec2_host:
+    external: true
+    name: ${DOCKER_NET:-ec2_host}

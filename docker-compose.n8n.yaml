@@ -1,0 +1,61 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    environment:
+      # --- database ---
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME}
+      DB_POSTGRESDB_USER: ${N8N_DB_USER}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASS}
+
+      # --- security / auth ---
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: ${N8N_BASIC_AUTH_USER}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+
+      # --- URLs / reverse proxy ---
+      N8N_HOST: ${N8N_HOST}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: https://${N8N_HOST}
+      N8N_EDITOR_BASE_URL: https://${N8N_HOST}
+
+      # --- misc ---
+      TZ: ${TZ}
+      # disable telemetry if you prefer:
+      # N8N_DIAGNOSTICS_ENABLED: "false"
+      # N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+
+      # --- nginx-proxy / acme-companion labels via env ---
+      VIRTUAL_HOST: ${N8N_HOST}
+      LETSENCRYPT_HOST: ${N8N_HOST}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
+
+    volumes:
+      - n8ndata:/home/node/.n8n
+
+    networks: [ec2_host]
+
+    # If all stacks are split across files, don't use depends_on (it only works within one project).
+    # Just make sure the 'postgres' service is up first.
+
+    # No host ports needed; nginx-proxy will route :80/:443 to this container.
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  n8ndata:
+
+networks:
+  ec2_host:
+    external: true
+    name: ${DOCKER_NET:-ec2_host}

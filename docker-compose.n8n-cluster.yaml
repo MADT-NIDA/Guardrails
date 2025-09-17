@@ -1,0 +1,88 @@
+# docker-compose.n8n.yml
+x-n8n-env: &n8n_env
+  # --- Database ---
+  DB_TYPE: postgresdb
+  DB_POSTGRESDB_HOST: postgres
+  DB_POSTGRESDB_PORT: "5432"
+  DB_POSTGRESDB_DATABASE: ${N8N_DB_NAME:-n8ndb}
+  DB_POSTGRESDB_USER: ${N8N_DB_USER:-n8n}
+  DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASS}
+
+  # --- Queue mode (scale out) ---
+  EXECUTIONS_MODE: queue
+  # EXECUTIONS_PROCESS: own   # <— REMOVE this line (deprecated & causes the warning)
+  QUEUE_BULL_REDIS_HOST: redis11
+  QUEUE_BULL_REDIS_PORT: "6379"
+  QUEUE_BULL_REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  # --- New recommendations from n8n ---
+  N8N_RUNNERS_ENABLED: "true"
+  OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS: "true"
+
+  # --- Security / misc ---
+  N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+  TZ: ${TZ:-Asia/Bangkok}
+  # Enforce strict perms on /home/node/.n8n/config
+  N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+
+x-n8n-common: &n8n_common
+  image: n8nio/n8n:latest
+  restart: unless-stopped
+  networks: [ec2_host]
+  environment: *n8n_env
+
+services:
+  # Main (UI + scheduler + webhooks) — ONE ONLY
+  n8n:
+    <<: *n8n_common
+    container_name: n8n
+    environment:
+      <<: *n8n_env
+      # Basic auth
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: ${N8N_BASIC_AUTH_USER:-admin}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_BASIC_AUTH_PASSWORD:-changeMe!}
+
+      # Reverse proxy / URLs
+      N8N_HOST: ${N8N_HOST}
+      N8N_PROTOCOL: https
+      # Make SURE n8n listens on 5678 internally
+      N8N_PORT: "5678"
+      WEBHOOK_URL: https://${N8N_HOST}
+      N8N_EDITOR_BASE_URL: https://${N8N_HOST}
+
+      # nginx-proxy hints
+      VIRTUAL_HOST: ${N8N_HOST}
+      VIRTUAL_PORT: "5678"          # <— explicit, avoids mismatch
+      LETSENCRYPT_HOST: ${N8N_HOST}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
+
+    volumes:
+      - n8ndata:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:5678/healthz >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # Workers — scale these
+  n8n-worker:
+    <<: *n8n_common
+    container_name: n8n-worker-1
+    command: worker
+    # Optional: per-worker concurrency
+    # environment:
+    #   <<: *n8n_env
+    #   N8N_WORKER_CONCURRENCY: "10"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"process.exit(0)\""]
+    deploy:
+      replicas: 5
+      
+volumes:
+  n8ndata:
+
+networks:
+  ec2_host:
+    external: true
+    name: ${DOCKER_NET:-ec2_host}

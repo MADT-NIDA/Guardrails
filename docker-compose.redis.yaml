@@ -1,0 +1,106 @@
+services:
+  redis1:
+    image: redis:7
+    container_name: redis1
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata1:/data]
+    networks: [ec2_host]
+
+  redis2:
+    image: redis:7
+    container_name: redis2
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata2:/data]
+    networks: [ec2_host]
+
+  redis3:
+    image: redis:7
+    container_name: redis3
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata3:/data]
+    networks: [ec2_host]
+
+  redis4:
+    image: redis:7
+    container_name: redis4
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata4:/data]
+    networks: [ec2_host]
+
+  redis5:
+    image: redis:7
+    container_name: redis5
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata5:/data]
+    networks: [ec2_host]
+
+  redis6:
+    image: redis:7
+    container_name: redis6
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata6:/data]
+    networks: [ec2_host]
+
+  redis7:
+    image: redis:7
+    container_name: redis7
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata7:/data]
+    networks: [ec2_host]
+
+  redis8:
+    image: redis:7
+    container_name: redis8
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata8:/data]
+    networks: [ec2_host]
+
+  redis9:
+    image: redis:7
+    container_name: redis9
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata9:/data]
+    networks: [ec2_host]
+
+  redis10:
+    image: redis:7
+    container_name: redis10
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata10:/data]
+    networks: [ec2_host]
+
+  redis11:
+    image: redis:7
+    container_name: redis11
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes: [redisdata11:/data]
+    networks: [ec2_host]
+
+volumes:
+  redisdata1:
+  redisdata2:
+  redisdata3:
+  redisdata4:
+  redisdata5:
+  redisdata6:
+  redisdata7:
+  redisdata8:
+  redisdata9:
+  redisdata10:
+  redisdata11:
+
+networks:
+  ec2_host:
+    external: true
+    name: ${DOCKER_NET:-ec2_host}
